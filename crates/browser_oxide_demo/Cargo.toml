@@ -1,0 +1,45 @@
+[package]
+name = "browser_oxide_demo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Local demo for the BrowserOxide document pipeline: every tab calls the library and shows what it returned"
+publish = false
+
+[[bin]]
+name = "browser-oxide-demo"
+path = "src/main.rs"
+
+[features]
+# Levels 3 and 4 need only an installed browser and the host's OCR service.
+default = ["vision"]
+# Level 2: links the BrowserOxide engine (V8).
+engine = ["browser_oxide_universal/engine"]
+chromium = ["browser_oxide_universal/chromium"]
+vision = ["chromium", "browser_oxide_universal/vision"]
+
+[dependencies]
+axum = "0.8"
+browser_oxide_crawl = { path = "../browser_oxide_crawl" }
+browser_oxide_edit = { path = "../browser_oxide_edit" }
+browser_oxide_extract = { path = "../browser_oxide_extract" }
+browser_oxide_fetch = { path = "../browser_oxide_fetch" }
+browser_oxide_snapshot = { path = "../browser_oxide_snapshot" }
+browser_oxide_structure = { path = "../browser_oxide_structure" }
+browser_oxide_universal = { path = "../browser_oxide_universal" }
+browser_oxide_validate = { path = "../browser_oxide_validate" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net"] }
+tower-http = { version = "0.6", features = ["fs", "set-header"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util"] }
+tower = { version = "0.5", features = ["util"] }
+
+[lints]
+workspace = true

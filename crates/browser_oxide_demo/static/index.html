@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserOxide demo</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <h1>BrowserOxide <span class="sub">web document pipeline</span></h1>
+  <p class="doc-line" id="docLine" role="status">No document loaded.</p>
+</header>
+
+<div class="tabs" role="tablist" aria-label="Demo modules" id="tabs">
+  <button class="tab" role="tab" id="tabbtn-fetch" aria-controls="tab-fetch" aria-selected="true" data-tab="fetch">Fetch &amp; Parse</button>
+  <button class="tab" role="tab" id="tabbtn-levels" aria-controls="tab-levels" aria-selected="false" tabindex="-1" data-tab="levels">Levels</button>
+  <button class="tab" role="tab" id="tabbtn-dom" aria-controls="tab-dom" aria-selected="false" tabindex="-1" data-tab="dom">DOM Tree</button>
+  <button class="tab" role="tab" id="tabbtn-query" aria-controls="tab-query" aria-selected="false" tabindex="-1" data-tab="query">Query</button>
+  <button class="tab" role="tab" id="tabbtn-text" aria-controls="tab-text" aria-selected="false" tabindex="-1" data-tab="text">Text</button>
+  <button class="tab" role="tab" id="tabbtn-metadata" aria-controls="tab-metadata" aria-selected="false" tabindex="-1" data-tab="metadata">Metadata</button>
+  <button class="tab" role="tab" id="tabbtn-outline" aria-controls="tab-outline" aria-selected="false" tabindex="-1" data-tab="outline">Outline</button>
+  <button class="tab" role="tab" id="tabbtn-links" aria-controls="tab-links" aria-selected="false" tabindex="-1" data-tab="links">Links</button>
+  <button class="tab" role="tab" id="tabbtn-media" aria-controls="tab-media" aria-selected="false" tabindex="-1" data-tab="media">Media</button>
+  <button class="tab" role="tab" id="tabbtn-tables" aria-controls="tab-tables" aria-selected="false" tabindex="-1" data-tab="tables">Tables</button>
+  <button class="tab" role="tab" id="tabbtn-lists" aria-controls="tab-lists" aria-selected="false" tabindex="-1" data-tab="lists">Lists</button>
+  <button class="tab" role="tab" id="tabbtn-forms" aria-controls="tab-forms" aria-selected="false" tabindex="-1" data-tab="forms">Forms</button>
+  <button class="tab" role="tab" id="tabbtn-structure" aria-controls="tab-structure" aria-selected="false" tabindex="-1" data-tab="structure">Structure</button>
+  <button class="tab" role="tab" id="tabbtn-validate" aria-controls="tab-validate" aria-selected="false" tabindex="-1" data-tab="validate">Validate</button>
+  <button class="tab" role="tab" id="tabbtn-changes" aria-controls="tab-changes" aria-selected="false" tabindex="-1" data-tab="changes">Changes</button>
+  <button class="tab" role="tab" id="tabbtn-pagination" aria-controls="tab-pagination" aria-selected="false" tabindex="-1" data-tab="pagination">Pagination</button>
+  <button class="tab" role="tab" id="tabbtn-crawl" aria-controls="tab-crawl" aria-selected="false" tabindex="-1" data-tab="crawl">Crawl</button>
+  <button class="tab" role="tab" id="tabbtn-edit" aria-controls="tab-edit" aria-selected="false" tabindex="-1" data-tab="edit">Edit</button>
+  <button class="tab" role="tab" id="tabbtn-export" aria-controls="tab-export" aria-selected="false" tabindex="-1" data-tab="export">Export</button>
+</div>
+
+<main>
+  <!-- Fetch & Parse: the first tab. -->
+  <section class="panel" role="tabpanel" id="tab-fetch" aria-labelledby="tabbtn-fetch">
+    <div class="grid2">
+      <form id="fetchForm" class="card">
+        <h2>From a URL</h2>
+        <label for="fetchUrl">Address (http or https)</label>
+        <div class="row">
+          <input id="fetchUrl" type="url" required placeholder="https://example.com/" autocomplete="off" spellcheck="false">
+          <button type="submit" id="fetchBtn">Fetch</button>
+        </div>
+        <p class="hint" id="policyLine">Loading the fetch policy…</p>
+      </form>
+      <form id="loadForm" class="card">
+        <h2>From HTML</h2>
+        <label for="loadHtml">Paste HTML, or choose a file</label>
+        <textarea id="loadHtml" rows="4" spellcheck="false" placeholder="&lt;h1&gt;Hello&lt;/h1&gt;"></textarea>
+        <div class="row">
+          <input id="loadFile" type="file" accept=".html,.htm,.xhtml,text/html" aria-label="HTML file">
+          <button type="submit" id="loadBtn">Parse</button>
+        </div>
+      </form>
+    </div>
+    <p id="fetchStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="fetchError" class="error" role="alert" hidden></div>
+    <div id="fetchResult" hidden>
+      <div class="grid2">
+        <div class="card"><h2>Request</h2><table class="facts" id="fetchFacts"></table></div>
+        <div class="card"><h2>Parsed document</h2><table class="facts" id="docFacts"></table></div>
+      </div>
+      <div class="card"><h2>Elements by tag</h2><div id="tagBars" class="bars"></div></div>
+      <div class="card">
+        <h2>Source <span class="sub" id="sourceNote"></span></h2>
+        <pre id="sourceView" class="code" tabindex="0" aria-label="HTML source"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="tab-levels" aria-labelledby="tabbtn-levels" hidden>
+    <div class="card">
+      <h2>This machine</h2>
+      <table class="facts" id="levelsMachine"></table>
+      <p class="hint">A page is read at the cheapest level that reads it fully: 1 static (fetch and parse), 2 engine (the page's scripts run, with no network of their own), 3 Chromium (an installed browser, for pages that load data and for boxes), 4 vision (a picture read by the host's OCR service). The device tier limits how far the pipeline goes on its own.</p>
+    </div>
+    <form id="levelsForm" class="card">
+      <h2>Read a page</h2>
+      <label for="levelsUrl">Address (http or https)</label>
+      <input id="levelsUrl" type="url" required placeholder="https://example.com/" autocomplete="off" spellcheck="false">
+      <div class="grid2 gap-top">
+        <div><label for="levelsLevel">Level</label>
+          <select id="levelsLevel">
+            <option value="auto">Let the pipeline decide</option>
+            <option value="static">1 Static</option>
+            <option value="engine">2 Engine</option>
+            <option value="chromium">3 Chromium</option>
+            <option value="vision">4 Vision</option>
+          </select></div>
+        <div><label for="levelsTier">Device tier</label>
+          <select id="levelsTier">
+            <option value="auto">This machine</option>
+            <option value="gb4">4 GB</option>
+            <option value="gb8">8 GB</option>
+            <option value="gb16">16 GB</option>
+            <option value="gb32">32 GB</option>
+          </select></div>
+        <div><label class="check" for="levelsGeometry"><input id="levelsGeometry" type="checkbox"> Measure element boxes (needs the browser)</label></div>
+        <div><label class="check" for="levelsPicture"><input id="levelsPicture" type="checkbox"> Take a picture of the page (needs the browser)</label></div>
+      </div>
+      <div class="row gap-top"><button type="submit" id="levelsRun">Read</button></div>
+      <p class="hint">Every request at every level is held to the same policy as Fetch &amp; Parse: robots.txt, the rate limit and the refusal of private and local addresses. The browser says what it is in its user agent.</p>
+    </form>
+    <p id="levelsStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="levelsError" class="error" role="alert" hidden></div>
+    <div id="levelsBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-dom" aria-labelledby="tabbtn-dom" hidden>
+    <p class="empty" id="domEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <div class="split" id="domBody" hidden>
+      <div class="card tree-card">
+        <h2>Tree</h2>
+        <ul id="domTree" class="tree" role="tree" aria-label="Document tree"></ul>
+      </div>
+      <div class="card">
+        <h2>Node</h2>
+        <p class="empty" id="nodeEmpty">Choose a node.</p>
+        <div id="nodeDetail" hidden>
+          <table class="facts" id="nodeFacts"></table>
+          <h3>Attributes</h3>
+          <table class="facts" id="nodeAttrs"></table>
+          <h3>Text <span class="sub" id="nodeTextNote"></span></h3>
+          <pre class="code small" id="nodeText" tabindex="0" aria-label="Text of the node"></pre>
+          <h3>HTML <span class="sub" id="nodeHtmlNote"></span></h3>
+          <pre class="code small" id="nodeHtml" tabindex="0" aria-label="HTML of the node"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" role="tabpanel" id="tab-query" aria-labelledby="tabbtn-query" hidden>
+    <p class="empty" id="queryEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <div id="queryBody" hidden>
+      <form id="queryForm" class="card">
+        <h2>CSS selector</h2>
+        <label for="querySelector">Selector</label>
+        <div class="row">
+          <input id="querySelector" type="text" required autocomplete="off" spellcheck="false" placeholder="main a[href]">
+          <button type="submit">Run</button>
+        </div>
+        <div class="chips" id="queryExamples" aria-label="Examples"></div>
+      </form>
+      <p id="queryStatus" class="status" role="status" aria-live="polite"></p>
+      <div id="queryError" class="error" role="alert" hidden></div>
+      <ol id="queryResults" class="results"></ol>
+    </div>
+  </section>
+
+  <!-- Extraction tabs: filled by extract.js from the library's answers. -->
+  <section class="panel" role="tabpanel" id="tab-text" aria-labelledby="tabbtn-text" hidden>
+    <p class="empty" id="textEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="textStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="textError" class="error" role="alert" hidden></div>
+    <div id="textBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-metadata" aria-labelledby="tabbtn-metadata" hidden>
+    <p class="empty" id="metadataEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="metadataStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="metadataError" class="error" role="alert" hidden></div>
+    <div id="metadataBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-outline" aria-labelledby="tabbtn-outline" hidden>
+    <p class="empty" id="outlineEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="outlineStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="outlineError" class="error" role="alert" hidden></div>
+    <div id="outlineBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-links" aria-labelledby="tabbtn-links" hidden>
+    <p class="empty" id="linksEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="linksStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="linksError" class="error" role="alert" hidden></div>
+    <div id="linksBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-media" aria-labelledby="tabbtn-media" hidden>
+    <p class="empty" id="mediaEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="mediaStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="mediaError" class="error" role="alert" hidden></div>
+    <div id="mediaBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-tables" aria-labelledby="tabbtn-tables" hidden>
+    <p class="empty" id="tablesEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="tablesStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="tablesError" class="error" role="alert" hidden></div>
+    <div id="tablesBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-lists" aria-labelledby="tabbtn-lists" hidden>
+    <p class="empty" id="listsEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="listsStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="listsError" class="error" role="alert" hidden></div>
+    <div id="listsBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-forms" aria-labelledby="tabbtn-forms" hidden>
+    <p class="empty" id="formsEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="formsStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="formsError" class="error" role="alert" hidden></div>
+    <div id="formsBody"></div>
+  </section>
+
+  <!-- Structure, validation, change, crawl, edit and export tabs: filled by analyze.js. -->
+  <section class="panel" role="tabpanel" id="tab-structure" aria-labelledby="tabbtn-structure" hidden>
+    <p class="empty" id="structureEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="structureStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="structureError" class="error" role="alert" hidden></div>
+    <div id="structureBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-validate" aria-labelledby="tabbtn-validate" hidden>
+    <p class="empty" id="validateEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="validateStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="validateError" class="error" role="alert" hidden></div>
+    <div id="validateBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-changes" aria-labelledby="tabbtn-changes" hidden>
+    <p class="empty" id="changesEmpty">Load two documents first: Changes compares one loaded document with another.</p>
+    <form id="changesForm" class="card" hidden>
+      <h2>Compare two loaded documents</h2>
+      <div class="grid2">
+        <div><label for="changesOld">Earlier document</label><select id="changesOld"></select></div>
+        <div><label for="changesNew">Later document</label><select id="changesNew"></select></div>
+      </div>
+      <div class="row gap-top">
+        <button type="submit" id="changesRun">Compare</button>
+        <button type="button" class="btn" id="changesRefresh">Refresh the list</button>
+      </div>
+    </form>
+    <p id="changesStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="changesError" class="error" role="alert" hidden></div>
+    <div id="changesBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-pagination" aria-labelledby="tabbtn-pagination" hidden>
+    <p class="empty" id="paginationEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="paginationStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="paginationError" class="error" role="alert" hidden></div>
+    <div id="paginationBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-crawl" aria-labelledby="tabbtn-crawl" hidden>
+    <form id="crawlForm" class="card">
+      <h2>Small crawl</h2>
+      <label for="crawlUrl">Start address (http or https)</label>
+      <input id="crawlUrl" type="url" required placeholder="https://example.com/" autocomplete="off" spellcheck="false">
+      <div class="grid2 gap-top">
+        <div><label for="crawlPages">Pages (1 to 10)</label><input id="crawlPages" type="number" min="1" max="10" value="5"></div>
+        <div><label for="crawlDepth">Link depth (0 to 3)</label><input id="crawlDepth" type="number" min="0" max="3" value="1"></div>
+        <div><label for="crawlScope">Stay within</label>
+          <select id="crawlScope">
+            <option value="same_host">The same host</option>
+            <option value="same_origin">The same origin (scheme, host and port)</option>
+            <option value="path_prefix">The start address's folder</option>
+          </select></div>
+        <div><label class="check" for="crawlPagination"><input id="crawlPagination" type="checkbox"> Follow only next-page links</label></div>
+      </div>
+      <div class="row gap-top"><button type="submit" id="crawlRun">Crawl</button></div>
+      <p class="hint">Every request goes through the same fetcher as Fetch &amp; Parse: robots.txt is obeyed, requests to one host are spaced, and private and local addresses are refused. The demo stops after ten pages or one minute.</p>
+    </form>
+    <p id="crawlStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="crawlError" class="error" role="alert" hidden></div>
+    <div id="crawlBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-edit" aria-labelledby="tabbtn-edit" hidden>
+    <p class="empty" id="editEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <form id="editForm" class="card" hidden>
+      <h2>Typed edits</h2>
+      <div class="grid2">
+        <div>
+          <label for="editTarget">Target node id</label>
+          <div class="row">
+            <input id="editTarget" type="text" autocomplete="off" spellcheck="false" placeholder="n0123456789abcdef" aria-describedby="editTargetHint">
+            <button type="button" class="btn" id="editUseSelected">Use the node chosen in DOM Tree</button>
+          </div>
+          <p class="hint" id="editTargetHint">Every tab shows node ids; they start with “n”. For the page title any node will do.</p>
+        </div>
+        <div>
+          <label for="editKind">Operation</label>
+          <select id="editKind">
+            <option value="set_alt">Set alternative text</option>
+            <option value="set_attribute">Set an attribute</option>
+            <option value="remove_attribute">Remove an attribute</option>
+            <option value="set_text">Set the text</option>
+            <option value="remove_node">Remove the node</option>
+            <option value="set_lang">Set the language</option>
+            <option value="set_title">Set the page title</option>
+          </select>
+        </div>
+        <div id="editNameField"><label for="editName">Attribute name</label><input id="editName" type="text" autocomplete="off" spellcheck="false"></div>
+        <div id="editValueField"><label for="editValue" id="editValueLabel">Value</label><input id="editValue" type="text" autocomplete="off"></div>
+      </div>
+      <div class="row gap-top">
+        <button type="button" class="btn" id="editAdd">Add to list</button>
+        <button type="submit" id="editApply" disabled>Apply</button>
+        <button type="button" class="btn" id="editClear">Clear the list</button>
+      </div>
+      <h3>Operations to apply</h3>
+      <ol id="editPending" class="xlist"></ol>
+      <p class="hint">The loaded document is never changed: the result is kept as a new document. Unsafe edits (scripts, event handlers, <code>javascript:</code> addresses) are refused by the library.</p>
+    </form>
+    <p id="editStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="editError" class="error" role="alert" hidden></div>
+    <div id="editBody"></div>
+  </section>
+  <section class="panel" role="tabpanel" id="tab-export" aria-labelledby="tabbtn-export" hidden>
+    <p class="empty" id="exportEmpty">Load a document in Fetch &amp; Parse first.</p>
+    <p id="exportStatus" class="status" role="status" aria-live="polite"></p>
+    <div id="exportError" class="error" role="alert" hidden></div>
+    <div id="exportBody"></div>
+  </section>
+</main>
+
+<script src="core.js"></script>
+<script src="fetch.js"></script>
+<script src="dom.js"></script>
+<script src="query.js"></script>
+<script src="extract.js"></script>
+<script src="analyze.js"></script>
+<script src="levels.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

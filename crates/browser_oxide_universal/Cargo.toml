@@ -1,0 +1,47 @@
+[package]
+name = "browser_oxide_universal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "The resource-adaptive document pipeline: picks the cheapest backend (static, engine, Chromium) that reads a page fully"
+# Depends on browser_oxide_snapshot, which is not published.
+publish = false
+
+[features]
+default = []
+# Level 2: run page scripts in the BrowserOxide engine (links V8).
+engine = ["dep:browser_oxide"]
+# Level 3: drive an installed Chrome or Edge over the DevTools protocol.
+chromium = ["dep:chromiumoxide", "dep:futures-util"]
+# Level 4: read a picture of the page with the host's OCR service.
+vision = ["chromium", "dep:reqwest"]
+
+[dependencies]
+browser_oxide = { path = "../browser_oxide", optional = true }
+browser_oxide_extract = { path = "../browser_oxide_extract" }
+browser_oxide_fetch = { path = "../browser_oxide_fetch" }
+browser_oxide_snapshot = { path = "../browser_oxide_snapshot" }
+chromiumoxide = { version = "0.9", optional = true, default-features = false }
+futures-util = { version = "0.3", optional = true }
+reqwest = { optional = true, version = "0.12", default-features = false, features = [
+  "rustls-tls",
+  "http2",
+  "gzip",
+  "brotli",
+  "deflate",
+  "zstd",
+] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt", "time", "sync", "macros"] }
+url = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,345 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://findrite.ai/schemas/universal-structure/0.1-draft/web.schema.json",
+  "title": "Universal Structure document (web), draft 0.1",
+  "description": "DRAFT FOR REVIEW. A typed, backend-neutral structure of one revision of a web page. The shape follows the office DocumentSnapshot.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "engineVersion",
+    "documentId",
+    "format",
+    "source",
+    "contentHash",
+    "revision",
+    "layoutRevision",
+    "metadata",
+    "roots",
+    "nodes",
+    "readingOrder",
+    "coverage"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "0.1-draft"
+    },
+    "engineVersion": {
+      "type": "string"
+    },
+    "documentId": {
+      "type": "string",
+      "description": "Stable for a URL; derived from the content when there is no URL."
+    },
+    "format": {
+      "const": "html"
+    },
+    "source": {
+      "$ref": "#/$defs/documentSource"
+    },
+    "contentHash": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "layoutRevision": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "roots": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/node"
+      },
+      "description": "Parents before children, in document order."
+    },
+    "readingOrder": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "coverage": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/coverageGap"
+      }
+    }
+  },
+  "$defs": {
+    "documentSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "backend": {
+          "enum": [
+            "static",
+            "engine",
+            "chromium",
+            "vision"
+          ]
+        },
+        "frame": {
+          "type": "string"
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "language": {
+          "type": "string"
+        },
+        "direction": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "creator": {
+          "type": "string"
+        },
+        "canonicalUrl": {
+          "type": "string"
+        },
+        "published": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "string"
+        }
+      }
+    },
+    "coverageGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "area",
+        "detail"
+      ],
+      "properties": {
+        "area": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      }
+    },
+    "sourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "part",
+        "locator",
+        "fingerprint",
+        "snapshotIndex"
+      ],
+      "properties": {
+        "part": {
+          "type": "string"
+        },
+        "locator": {
+          "type": "string"
+        },
+        "nativeId": {
+          "type": "string"
+        },
+        "nativeIdUnique": {
+          "type": "boolean",
+          "default": true
+        },
+        "fingerprint": {
+          "type": "string"
+        },
+        "snapshotIndex": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "semantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 255
+        },
+        "levelSource": {
+          "enum": [
+            "tag",
+            "ariaLevel",
+            "ariaDefault"
+          ]
+        },
+        "altText": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "decorative": {
+          "type": "boolean"
+        },
+        "name": {
+          "type": "string"
+        },
+        "lang": {
+          "type": "string"
+        },
+        "ordered": {
+          "type": "boolean"
+        },
+        "headerRow": {
+          "type": "boolean"
+        },
+        "linkTarget": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Only http and https targets appear here."
+        }
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height",
+        "from",
+        "confidence"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "from": {
+          "enum": [
+            "static",
+            "engine",
+            "chromium",
+            "vision"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "source",
+        "semantics"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "document",
+            "section",
+            "heading",
+            "paragraph",
+            "text",
+            "list",
+            "listItem",
+            "table",
+            "tableRow",
+            "tableCell",
+            "caption",
+            "figure",
+            "image",
+            "link",
+            "blockquote",
+            "code",
+            "separator",
+            "form",
+            "control",
+            "media",
+            "frame"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/sourceRef"
+        },
+        "parent": {
+          "type": "string"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string"
+        },
+        "textLength": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Full length in UTF-16 code units."
+        },
+        "textCut": {
+          "type": "boolean"
+        },
+        "semantics": {
+          "$ref": "#/$defs/semantics"
+        },
+        "props": {
+          "type": "object",
+          "description": "Other stated properties: tag, colspan, rowspan, scope, start, type, required, hrefScheme…"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bounds"
+        }
+      }
+    }
+  }
+}

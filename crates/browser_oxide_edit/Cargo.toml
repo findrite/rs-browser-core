@@ -1,0 +1,22 @@
+[package]
+name = "browser_oxide_edit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Typed edits, safe HTML output and Markdown rendering for BrowserOxide snapshots"
+# Depends on browser_oxide_snapshot, which is not published.
+publish = false
+
+[dependencies]
+browser_oxide_extract = { path = "../browser_oxide_extract" }
+browser_oxide_snapshot = { path = "../browser_oxide_snapshot" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+url = "2"
+
+[lints]
+workspace = true

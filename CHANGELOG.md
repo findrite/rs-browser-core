@@ -6,6 +6,61 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **`browser_oxide_snapshot`** (workspace-internal, not published): a
+  backend-neutral document snapshot with stable node ids, source paths, subtree
+  fingerprints, CSS queries and HTML output. It compiles the engine's parser,
+  DOM and selector modules without V8, Skia or BoringSSL.
+- **`browser_oxide_fetch`** (workspace-internal, not published): a plain HTTP
+  fetcher with a truthful user agent, `robots.txt` handling, a per-host rate
+  limit, size and time limits, checked redirects, and refusal of private and
+  local addresses.
+- **`browser_oxide_extract`** (workspace-internal, not published): readable
+  text, main content, metadata, JSON-LD, heading outline, links, media, tables,
+  lists and forms from a snapshot, each item tied to its source node.
+- **`browser_oxide_structure`** (workspace-internal, not published): the
+  Universal Structure document of a page, draft 0.1, with its JSON Schema. The
+  shape follows the office `DocumentSnapshot`; it is a draft for review.
+- **`browser_oxide_validate`** (workspace-internal, not published): twenty
+  structural checks with findings tied to source nodes and WCAG 2.2 clauses.
+  They are checks of the markup, not a conformance claim.
+- **`browser_oxide_crawl`** (workspace-internal, not published): change
+  detection between two snapshots, pagination discovery, and a bounded crawl
+  that makes every request through the polite fetcher.
+- **`browser_oxide_edit`** (workspace-internal, not published): typed edits
+  verified against a fresh parse, an allow-list HTML serialiser, and Markdown
+  output.
+- **`browser_oxide_universal`** (workspace-internal, not published): the
+  resource-adaptive pipeline. It reads a page at the cheapest of four levels
+  (static, engine, Chromium, OCR) that reads it fully, within a device tier
+  (4, 8, 16, 32 GB), and reports every step. Levels 2 to 4 are behind the
+  `engine`, `chromium` and `vision` features. Every request at every level is
+  held to the fetcher's policy.
+- **`net::gate`**: a process-wide switch for the engine's own network.
+  `NetworkMode::Offline` refuses every connection before any DNS lookup;
+  `NetworkMode::PublicOnly` refuses loopback, private and link-local
+  addresses. The default, `Open`, is unchanged behaviour. It covers HTTP/1.1,
+  HTTP/2, HTTP/3 and WebSocket connections.
+- **`browser_oxide_demo`** (workspace-internal, not published): a local demo
+  server on port 3200. Every tab calls the library and shows what it returned.
+
+### Fixed
+- **`insertBefore(node, node)` no longer corrupts the DOM.** Inserting a node
+  before itself built a one-node sibling loop, and later sibling walks never
+  ended (the `storage_persistence` tests hung and grew without bound). It is
+  now a no-op; a reference node under a different parent appends instead.
+
+### Security
+- **Response bodies are size-capped** on HTTP/1.1, HTTP/2 and HTTP/3 and after
+  gzip, deflate, brotli and zstd decompression. The default is 64 MiB;
+  `BROWSER_OXIDE_MAX_BODY_MB` overrides it.
+- **A response has a time limit.** A server that accepts a connection and then
+  stalls no longer holds a page forever: one request/response exchange on
+  HTTP/1.1, HTTP/2 or HTTP/3 is cut off after 120 seconds.
+  `BROWSER_OXIDE_RESPONSE_TIMEOUT_S` overrides the limit; `0` switches it off.
+- **Removed a page-triggered file write.** A fetched script over 10 kB was
+  written to `/tmp/fetched_script_<len>.js`.
+
 ## [0.1.3]
 
 > Lands the `deno_core` 0.408 bump deferred from 0.1.2 — a V8 isolate must now be

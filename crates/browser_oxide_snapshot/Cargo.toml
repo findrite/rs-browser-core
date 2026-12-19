@@ -1,0 +1,27 @@
+[package]
+name = "browser_oxide_snapshot"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+description = "Backend-neutral DOM snapshot for BrowserOxide: HTML parsing, stable node ids, source locators and CSS queries without a JavaScript engine"
+# Shares the engine's parser sources by path (see src/lib.rs), so it cannot be
+# packaged on its own.
+publish = false
+
+[lib]
+# The shared engine sources carry doc examples written against the engine crate.
+doctest = false
+
+[dependencies]
+html5ever = "0.39"
+markup5ever = "0.39"
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

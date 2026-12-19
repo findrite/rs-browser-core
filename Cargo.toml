@@ -1,6 +1,18 @@
 [workspace]
 resolver = "2"
-members = ["crates/browser_oxide", "crates/browser_oxide_mcp"]
+members = [
+  "crates/browser_oxide",
+  "crates/browser_oxide_mcp",
+  "crates/browser_oxide_snapshot",
+  "crates/browser_oxide_fetch",
+  "crates/browser_oxide_extract",
+  "crates/browser_oxide_structure",
+  "crates/browser_oxide_validate",
+  "crates/browser_oxide_crawl",
+  "crates/browser_oxide_edit",
+  "crates/browser_oxide_universal",
+  "crates/browser_oxide_demo",
+]
 # browser_oxide_py is a STANDALONE workspace (own [workspace] in its Cargo.toml),
 # excluded here so `cargo build --workspace` for the engine skips the V8-cdylib.
 # On Linux it requires a from-source V8 build (V8_FROM_SOURCE=1) for a shared-lib-
