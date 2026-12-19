@@ -124,6 +124,7 @@ pub async fn h3_request(
             let len = chunk_bytes.len();
             buf.advance(len);
         }
+        crate::net::limits::check_body_len(body.len())?;
     }
 
     Ok((

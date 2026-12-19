@@ -50,9 +50,13 @@ impl QuicClient {
 
     /// Connect to a server via QUIC.
     pub async fn connect(&self, host: &str, port: u16) -> Result<quinn::Connection, NetError> {
-        let addr = format!("{}:{}", host, port)
+        crate::net::gate::check_connect(host)?;
+        let resolved: Vec<std::net::SocketAddr> = format!("{}:{}", host, port)
             .to_socket_addrs()
             .map_err(|e| NetError::Quic(format!("DNS resolve {}: {}", host, e)))?
+            .collect();
+        let addr = crate::net::gate::filter_addrs(resolved, host)?
+            .into_iter()
             .next()
             .ok_or_else(|| NetError::Quic(format!("No addresses for {}", host)))?;
 

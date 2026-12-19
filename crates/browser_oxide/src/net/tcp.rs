@@ -40,6 +40,7 @@ impl DnsCache {
 
     /// Resolve a host, returning cached results if available and fresh.
     pub async fn resolve(&self, host: &str, port: u16) -> Result<Vec<SocketAddr>, NetError> {
+        crate::net::gate::check_connect(host)?;
         // Check cache
         {
             let cache = self.inner.lock().await;
@@ -95,6 +96,7 @@ pub async fn connect_via_proxy(
     dns_cache: Option<&DnsCache>,
     proxy: Option<&crate::net::proxy::ProxyConfig>,
 ) -> Result<TcpStream, NetError> {
+    crate::net::gate::check_connect(host)?;
     if let Some(proxy) = proxy {
         return tokio::time::timeout(
             timeout,
@@ -118,6 +120,7 @@ pub async fn connect_with_cache(
     timeout: Duration,
     dns_cache: Option<&DnsCache>,
 ) -> Result<TcpStream, NetError> {
+    crate::net::gate::check_connect(host)?;
     let addrs: Vec<SocketAddr> = if let Some(cache) = dns_cache {
         cache.resolve(host, port).await?
     } else {
@@ -129,6 +132,9 @@ pub async fn connect_with_cache(
         resolved
     };
 
+    // Checked on the addresses about to be used, so a name that resolves
+    // differently on a second lookup cannot get past it.
+    let addrs = crate::net::gate::filter_addrs(addrs, host)?;
     if addrs.is_empty() {
         return Err(NetError::Tcp(format!("no addresses found for {host}")));
     }

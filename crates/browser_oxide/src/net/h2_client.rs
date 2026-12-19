@@ -239,6 +239,20 @@ pub async fn send_get(
     _host: &str,
     headers: &[(String, String)],
 ) -> Result<(http::response::Parts, Vec<u8>), NetError> {
+    crate::net::limits::within(
+        crate::net::limits::response_timeout(),
+        // Boxed: keeps the callers' futures, and so their stack frames, small.
+        Box::pin(send_get_exchange(sender, uri, _host, headers)),
+    )
+    .await
+}
+
+async fn send_get_exchange(
+    sender: &mut SendRequest<Bytes>,
+    uri: &str,
+    _host: &str,
+    headers: &[(String, String)],
+) -> Result<(http::response::Parts, Vec<u8>), NetError> {
     let mut ready_sender = sender
         .clone()
         .ready()
@@ -273,6 +287,7 @@ pub async fn send_get(
         let chunk = chunk.map_err(|e| NetError::Http(format!("body read error: {e}")))?;
         let _ = body.flow_control().release_capacity(chunk.len());
         data.extend_from_slice(&chunk);
+        crate::net::limits::check_body_len(data.len())?;
     }
 
     Ok((parts, data))
@@ -280,6 +295,21 @@ pub async fn send_get(
 
 /// Send a POST request over an HTTP/2 connection.
 pub async fn send_post(
+    sender: &mut SendRequest<Bytes>,
+    uri: &str,
+    _host: &str,
+    headers: &[(String, String)],
+    body: &[u8],
+) -> Result<(http::response::Parts, Vec<u8>), NetError> {
+    crate::net::limits::within(
+        crate::net::limits::response_timeout(),
+        // Boxed: keeps the callers' futures, and so their stack frames, small.
+        Box::pin(send_post_exchange(sender, uri, _host, headers, body)),
+    )
+    .await
+}
+
+async fn send_post_exchange(
     sender: &mut SendRequest<Bytes>,
     uri: &str,
     _host: &str,
@@ -325,6 +355,7 @@ pub async fn send_post(
         let chunk = chunk.map_err(|e| NetError::Http(format!("body read error: {e}")))?;
         let _ = resp_body.flow_control().release_capacity(chunk.len());
         data.extend_from_slice(&chunk);
+        crate::net::limits::check_body_len(data.len())?;
     }
 
     Ok((parts, data))

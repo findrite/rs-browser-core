@@ -47,6 +47,28 @@ pub struct WsConnectResult {
     pub error: String,
 }
 
+/// Apply [`crate::net::gate`] to a WebSocket URL.
+async fn ws_allowed(url: &str) -> Result<(), String> {
+    use crate::net::gate::{self, NetworkMode};
+    let parsed = url::Url::parse(url).map_err(|e| e.to_string())?;
+    let host = parsed.host_str().unwrap_or_default().to_string();
+    gate::check_connect(&host).map_err(|e| e.to_string())?;
+    if gate::network_mode() == NetworkMode::PublicOnly {
+        let port = parsed.port_or_known_default().unwrap_or(443);
+        let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host.as_str(), port))
+            .await
+            .map_err(|e| e.to_string())?
+            .collect();
+        // Refuse when any answer is private: the library may pick any of them.
+        if addrs.iter().any(|a| !gate::is_public_address(a.ip())) {
+            return Err(format!(
+                "{host} resolves to a private or local address; connection refused"
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Connect to a WebSocket server. Returns connection ID.
 #[op2(async(lazy), fast)]
 #[serde]
@@ -55,6 +77,17 @@ pub async fn op_ws_connect(
 ) -> Result<WsConnectResult, deno_error::JsErrorBox> {
     use futures_util::{SinkExt, StreamExt};
     use tokio_tungstenite::tungstenite::Message;
+
+    // The engine-wide network switch applies to WebSockets too. This
+    // connection is opened by the WebSocket library, so the address check
+    // is a lookup made just before it rather than on the socket itself.
+    if let Err(e) = ws_allowed(&url).await {
+        return Ok(WsConnectResult {
+            id: -1,
+            ok: false,
+            error: e,
+        });
+    }
 
     let connect_result = tokio_tungstenite::connect_async(&url).await;
 

@@ -24,7 +24,12 @@ pub async fn send_get<S>(
 where
     S: AsyncReadExt + AsyncWriteExt + Unpin,
 {
-    send_request(stream, "GET", host, path, headers, None).await
+    crate::net::limits::within(
+        crate::net::limits::response_timeout(),
+        // Boxed: keeps the callers' futures, and so their stack frames, small.
+        Box::pin(send_request(stream, "GET", host, path, headers, None)),
+    )
+    .await
 }
 
 /// Send an HTTP/1.1 POST request over a stream.
@@ -38,7 +43,19 @@ pub async fn send_post<S>(
 where
     S: AsyncReadExt + AsyncWriteExt + Unpin,
 {
-    send_request(stream, "POST", host, path, headers, Some(body)).await
+    crate::net::limits::within(
+        crate::net::limits::response_timeout(),
+        // Boxed: keeps the callers' futures, and so their stack frames, small.
+        Box::pin(send_request(
+            stream,
+            "POST",
+            host,
+            path,
+            headers,
+            Some(body),
+        )),
+    )
+    .await
 }
 
 async fn send_request<S>(
@@ -229,7 +246,9 @@ async fn read_content_length_body<S>(
 where
     S: AsyncReadExt + Unpin,
 {
-    let mut body = Vec::with_capacity(content_length);
+    crate::net::limits::check_body_len(content_length)?;
+    // Do not trust the header for the allocation: grow as bytes arrive.
+    let mut body = Vec::with_capacity(content_length.min(1024 * 1024));
     body.extend_from_slice(initial);
 
     while body.len() < content_length {
@@ -283,6 +302,7 @@ where
         let size_str = size_str.split(';').next().unwrap_or(size_str).trim();
         let chunk_size = usize::from_str_radix(size_str, 16)
             .map_err(|e| NetError::Http(format!("invalid chunk size '{size_str}': {e}")))?;
+        crate::net::limits::check_body_len(decoded.len().saturating_add(chunk_size))?;
 
         if chunk_size == 0 {
             break; // Last chunk
@@ -330,6 +350,7 @@ where
             break;
         }
         body.extend_from_slice(&tmp[..n]);
+        crate::net::limits::check_body_len(body.len())?;
     }
     Ok(body)
 }

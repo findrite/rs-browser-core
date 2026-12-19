@@ -173,10 +173,8 @@ impl Dom {
             if let Some(node) = self.get_mut(old_last_id) {
                 node.next_sibling = Some(child);
             }
-        } else {
-            if let Some(node) = self.get_mut(parent) {
-                node.first_child = Some(child);
-            }
+        } else if let Some(node) = self.get_mut(parent) {
+            node.first_child = Some(child);
         }
 
         if let Some(node) = self.get_mut(parent) {
@@ -198,6 +196,25 @@ impl Dom {
             );
             return;
         }
+        // Inserting a node before itself leaves the tree unchanged. Without
+        // this, `detach(child)` followed by `child.next_sibling = child`
+        // builds a one-node sibling cycle and every later walk spins forever.
+        if child == reference {
+            if std::env::var("BROWSER_OXIDE_DEBUG_NAV").is_ok() {
+                eprintln!(
+                    "[dom] insert_before: child == reference {:?} — no-op",
+                    child
+                );
+            }
+            return;
+        }
+        // A reference that is not a child of `parent` cannot anchor the
+        // insertion; splicing next to it would link `child` into another
+        // parent's sibling list. Append instead.
+        if self.get(reference).and_then(|n| n.parent) != Some(parent) {
+            self.append_child(parent, child);
+            return;
+        }
         self.detach(child);
 
         let prev = self.get(reference).and_then(|n| n.prev_sibling);
@@ -216,10 +233,8 @@ impl Dom {
             if let Some(node) = self.get_mut(prev_id) {
                 node.next_sibling = Some(child);
             }
-        } else {
-            if let Some(node) = self.get_mut(parent) {
-                node.first_child = Some(child);
-            }
+        } else if let Some(node) = self.get_mut(parent) {
+            node.first_child = Some(child);
         }
     }
 
@@ -970,6 +985,34 @@ mod tests {
         assert_eq!(dom.children(NodeId::DOCUMENT), vec![div]);
         assert!(dom.children(div).is_empty());
         assert_eq!(dom.get(div).unwrap().parent, Some(NodeId::DOCUMENT));
+    }
+
+    #[test]
+    fn insert_before_itself_is_a_no_op() {
+        let mut dom = Dom::new();
+        let a = dom.create_element(QualName::new("a"), vec![]);
+        let b = dom.create_element(QualName::new("b"), vec![]);
+        dom.append_child(NodeId::DOCUMENT, a);
+        dom.append_child(NodeId::DOCUMENT, b);
+        dom.insert_before(NodeId::DOCUMENT, a, a);
+        assert_eq!(dom.children(NodeId::DOCUMENT), vec![a, b]);
+        assert_eq!(dom.get(a).unwrap().next_sibling, Some(b));
+    }
+
+    #[test]
+    fn insert_before_foreign_reference_appends() {
+        let mut dom = Dom::new();
+        let p1 = dom.create_element(QualName::new("p"), vec![]);
+        let p2 = dom.create_element(QualName::new("p"), vec![]);
+        let x = dom.create_element(QualName::new("x"), vec![]);
+        let y = dom.create_element(QualName::new("y"), vec![]);
+        dom.append_child(NodeId::DOCUMENT, p1);
+        dom.append_child(NodeId::DOCUMENT, p2);
+        dom.append_child(p2, y);
+        // `y` is a child of p2, not p1.
+        dom.insert_before(p1, x, y);
+        assert_eq!(dom.children(p1), vec![x]);
+        assert_eq!(dom.children(p2), vec![y]);
     }
 
     #[test]

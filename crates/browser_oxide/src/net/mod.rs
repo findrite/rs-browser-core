@@ -9,10 +9,12 @@ pub mod compression;
 pub mod cookies;
 pub mod csp;
 pub mod error;
+pub mod gate;
 pub mod h1_client;
 pub mod h2_client;
 pub mod h3_request;
 pub mod headers;
+pub mod limits;
 // JA4H is patent-pending under FoxIO License 1.1 (non-commercial). The
 // computer is test-gated so it never reaches a release binary, fitting the
 // "internal testing/evaluation" carve-out. See ja4h.rs and LICENSE-NOTE.md.
@@ -511,8 +513,18 @@ impl HttpClient {
             conn
         };
 
-        let (resp, alt_svc) =
-            h3_request::h3_request(conn, &parsed, method, &self.profile, extra_headers).await?;
+        let (resp, alt_svc) = limits::within(
+            limits::response_timeout(),
+            // Boxed: keeps the callers' futures, and so their stack frames, small.
+            Box::pin(h3_request::h3_request(
+                conn,
+                &parsed,
+                method,
+                &self.profile,
+                extra_headers,
+            )),
+        )
+        .await?;
 
         // Update cache from response
         if let Some(alt_svc_header) = &alt_svc {

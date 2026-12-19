@@ -593,10 +593,6 @@ pub fn op_net_fetch_sync(#[string] url: String, #[string] referer: String) -> St
                             "[op_net_fetch_sync] empty body for {} (status={})",
                             url_clone, resp.status
                         );
-                    } else if url_clone.ends_with(".js") && body.len() > 10000 {
-                        let filename = format!("/tmp/fetched_script_{}.js", body.len());
-                        let _ = std::fs::write(&filename, &body);
-                        eprintln!("[op_net_fetch_sync] saved script to {}", filename);
                     }
                     body
                 }
