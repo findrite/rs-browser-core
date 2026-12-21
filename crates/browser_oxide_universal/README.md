@@ -17,6 +17,33 @@ for step in &outcome.steps {
 # Ok(()) }
 ```
 
+### Fetching first
+
+`Pipeline::read_fetched` reads a response the caller already fetched with
+the pipeline's `Fetcher`. A caller can look at the content type first, keep
+the bytes of a PDF or Office file for another reader instead of getting
+`PipelineError::NotHtml` after the body is gone, and fetch each address only
+once. Levels above the static read run as they do in `read`.
+
+```rust
+use browser_oxide_fetch::{FetchPolicy, Fetcher};
+use browser_oxide_universal::{DeviceTier, Pipeline, Request};
+
+# async fn demo() -> Result<(), Box<dyn std::error::Error>> {
+// The fetcher is cheap to clone; the pipeline and the caller share it.
+let fetcher = Fetcher::new(FetchPolicy::default())?;
+let pipeline = Pipeline::new(fetcher.clone(), DeviceTier::detect().policy());
+let request = Request::new("https://example.com/report");
+let fetched = fetcher.fetch(&request.url).await?;
+if fetched.content_type.as_deref().is_some_and(|t| t.contains("html")) {
+    let outcome = pipeline.read_fetched(&request, fetched).await?;
+    println!("read at level {:?}", outcome.level);
+} else {
+    // hand `fetched.body` (the original bytes) to a PDF or Office reader
+}
+# Ok(()) }
+```
+
 ## Levels
 
 | Level | Backend | Feature | When it is used |
