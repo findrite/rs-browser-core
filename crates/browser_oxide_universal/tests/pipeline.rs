@@ -190,6 +190,56 @@ async fn errors_are_reported_not_parsed() {
 }
 
 #[tokio::test]
+async fn a_caller_fetch_is_read_once_and_other_documents_keep_their_bytes() {
+    let pdf = "%PDF-1.7 fixture bytes".to_string();
+    let server = serve(HashMap::from([
+        ("/", (200, HTML, article())),
+        ("/paper.pdf", (200, "application/pdf", pdf.clone())),
+    ]))
+    .await;
+    let pipeline = pipeline(DeviceTier::Gb8);
+
+    // The caller fetches, sees a PDF and keeps its bytes for another engine.
+    let fetched = pipeline
+        .fetcher
+        .fetch(&server.url("/paper.pdf"))
+        .await
+        .expect("fetch");
+    assert!(!fetched.is_html());
+    assert_eq!(fetched.body, pdf.as_bytes());
+    let refused = pipeline
+        .read_fetched(&Request::new(server.url("/paper.pdf")), fetched.clone())
+        .await;
+    assert!(matches!(refused, Err(PipelineError::NotHtml(Some(kind))) if kind == "application/pdf"));
+
+    // An HTML response is read without fetching it a second time.
+    let fetched = pipeline
+        .fetcher
+        .fetch(&server.url("/"))
+        .await
+        .expect("fetch");
+    let before = server.hits().len();
+    let outcome = pipeline
+        .read_fetched(&Request::new(server.url("/")), fetched)
+        .await
+        .expect("read");
+    assert_eq!(server.hits().len(), before, "no second request");
+    assert_eq!(outcome.level, Level::Static);
+    assert!(outcome.html.contains("written on the server"));
+
+    // `read` gives the same document as fetch + `read_fetched`.
+    let direct = pipeline
+        .read(&Request::new(server.url("/")))
+        .await
+        .expect("read");
+    assert_eq!(direct.snapshot.nodes.len(), outcome.snapshot.nodes.len());
+    assert_eq!(
+        direct.snapshot.nodes[0].fingerprint,
+        outcome.snapshot.nodes[0].fingerprint
+    );
+}
+
+#[tokio::test]
 async fn the_default_fetch_policy_refuses_this_machine() {
     let server = serve(HashMap::from([("/", (200, HTML, article()))])).await;
     let guarded = Pipeline::new(

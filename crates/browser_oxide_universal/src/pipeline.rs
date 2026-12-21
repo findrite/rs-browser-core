@@ -194,6 +194,32 @@ impl Pipeline {
             .fetch(&request.url)
             .await
             .map_err(PipelineError::Fetch)?;
+        self.read_from(request, fetch, started).await
+    }
+
+    /// Read a page from a response the caller already fetched with this
+    /// pipeline's [`Fetcher`].
+    ///
+    /// [`Pipeline::read`] is this method after a fetch. A caller that fetches
+    /// first can look at the content type and keep the bytes of a PDF or
+    /// office file for another engine, instead of receiving
+    /// [`PipelineError::NotHtml`] after the body is gone, and can fetch each
+    /// address once. The levels above the static read run exactly as they do
+    /// in [`Pipeline::read`]; the static step's time covers parsing only.
+    pub async fn read_fetched(
+        &self,
+        request: &Request,
+        fetch: FetchResult,
+    ) -> Result<Outcome, PipelineError> {
+        self.read_from(request, fetch, Instant::now()).await
+    }
+
+    async fn read_from(
+        &self,
+        request: &Request,
+        fetch: FetchResult,
+        started: Instant,
+    ) -> Result<Outcome, PipelineError> {
         if !(200..300).contains(&fetch.status) {
             return Err(PipelineError::HttpStatus(fetch.status));
         }
